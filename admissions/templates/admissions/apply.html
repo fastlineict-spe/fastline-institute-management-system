@@ -1,79 +1,126 @@
 {% extends "base.html" %}
-{% block title %}Online Admission Application | Fastline{% endblock %}
+{% block title %}Online Admission Application | Fastline Institute{% endblock %}
+
 {% block navigation %}
 <a href="{% url 'admissions:apply' %}">Online Application</a>
 <a href="{% url 'accounts:login' %}">Staff / Student Login</a>
 {% endblock %}
+
 {% block page_heading %}Online Admission Application{% endblock %}
+
 {% block content %}
-<div class="container py-4" style="max-width:850px">
-    <h2 class="mb-2">Apply to Fastline Institute</h2>
-    <p class="text-muted">Complete the form below to submit your application for admission.</p>
-    <form method="post" class="card card-body shadow-sm">
-        {% csrf_token %}
-        <h5 class="mb-3">Campus and Programme</h5>
-        <div class="mb-3">
-            <label class="form-label">Campus *</label>
-            <select name="campus_id" class="form-select" required>
-                <option value="">Select campus</option>
-                {% for campus in campuses %}
-                <option value="{{ campus.pk }}">{{ campus.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Programme *</label>
-            <input name="programme" class="form-control" maxlength="150" required>
-        </div>
-        <div class="mb-4">
-            <label class="form-label">Year of Study *</label>
-            <select name="year_of_study" class="form-select" required>
-                {% for year in "12345" %}
-                <option value="{{ year }}">{{ year }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <hr>
-        <h5 class="mb-3">Applicant Information</h5>
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">First Name *</label>
-                <input name="first_name" class="form-control" maxlength="100" required>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Last Name *</label>
-                <input name="last_name" class="form-control" maxlength="100" required>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Email *</label>
-                <input type="email" name="email" class="form-control" autocomplete="email" required>
-                <div class="form-text">
-                    Use an active email address that you check regularly.
-                    Application updates will be sent to this address.
-                </div>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Phone Number *</label>
-                <input name="phone_number" class="form-control" maxlength="20" required>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Gender *</label>
-                <select name="gender" class="form-select" required>
-                    <option value="">Select gender</option>
-                    <option value="MALE">Male</option>
-                    <option value="FEMALE">Female</option>
-                </select>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Date of Birth</label>
-                <input type="date" name="date_of_birth" class="form-control">
-            </div>
-            <div class="col-12 mb-3">
-                <label class="form-label">Residential Address</label>
-                <textarea name="address" class="form-control" rows="3"></textarea>
-            </div>
-        </div>
-        <button class="btn btn-primary btn-lg" type="submit">Submit Application</button>
-    </form>
+<style>
+.admission-wrap{max-width:900px;margin:30px auto;padding:20px}
+.admission-card{background:#fff;border-radius:12px;padding:30px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+.admission-card h2{color:#176b3a;font-size:25px;margin-bottom:8px}
+.admission-intro{color:#666;margin-bottom:25px}
+.section-title{color:#176b3a;border-bottom:2px solid #e5eee8;padding-bottom:10px;margin:30px 0 20px;font-size:19px}
+.admission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.admission-field{margin-bottom:18px}
+.admission-field label{display:block;font-weight:600;margin-bottom:7px}
+.admission-field input,.admission-field select,.admission-field textarea{width:100%;padding:11px;border:1px solid #ccd5ce;border-radius:6px;box-sizing:border-box}
+.admission-field textarea{min-height:95px}
+.required{color:#c62828}
+.admission-note{background:#f0f7f2;border-left:4px solid #176b3a;padding:14px;margin:22px 0}
+.admission-submit{background:#176b3a;color:#fff;border:0;border-radius:6px;padding:14px 25px;font-weight:700;cursor:pointer;width:100%;font-size:16px}
+@media(max-width:650px){.admission-grid{grid-template-columns:1fr}.admission-card{padding:18px}}
+</style>
+
+<div class="admission-wrap">
+ <div class="admission-card">
+  <h2>Apply to Fastline Institute of Higher Education-Kampala</h2>
+  <p class="admission-intro">Complete all required sections carefully. Your application reference will be generated after successful submission.</p>
+
+  {% if messages %}
+   {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+   {% endfor %}
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+   {% csrf_token %}
+
+   <h3 class="section-title">01. Personal Information</h3>
+   <div class="admission-grid">
+    <div class="admission-field">
+     <label>First Name <span class="required">*</span></label>
+     <input type="text" name="first_name" autocomplete="given-name" maxlength="100" required>
+    </div>
+    <div class="admission-field">
+     <label>Last Name <span class="required">*</span></label>
+     <input type="text" name="last_name" autocomplete="family-name" maxlength="100" required>
+    </div>
+    <div class="admission-field">
+     <label>Gender <span class="required">*</span></label>
+     <select name="gender" required>
+      <option value="">Select gender</option>
+      <option value="MALE">Male</option>
+      <option value="FEMALE">Female</option>
+     </select>
+    </div>
+    <div class="admission-field">
+     <label>Date of Birth</label>
+     <input type="date" name="date_of_birth">
+    </div>
+    <div class="admission-field" style="grid-column:1/-1">
+     <label>Recent Passport-Size Student Photograph <span class="required">*</span></label>
+     <input type="file" name="photo" accept="image/*" required>
+     <small>Please upload a clear recent passport-size photograph.</small>
+    </div>
+   </div>
+
+   <h3 class="section-title">02. Contact Information</h3>
+   <div class="admission-grid">
+    <div class="admission-field">
+     <label>Active Email Address <span class="required">*</span></label>
+     <input type="email" name="email" placeholder="student@example.com" autocomplete="email" required>
+     <small>Your application reference and updates will be sent to this email.</small>
+    </div>
+    <div class="admission-field">
+     <label>Phone Number <span class="required">*</span></label>
+     <input type="tel" name="phone_number" placeholder="+256..." maxlength="20" required>
+    </div>
+    <div class="admission-field" style="grid-column:1/-1">
+     <label>Residential Address</label>
+     <textarea name="address" placeholder="Enter your current residential address"></textarea>
+    </div>
+   </div>
+
+   <h3 class="section-title">03. Campus Assignment</h3>
+   <div class="admission-field">
+    <label>Campus <span class="required">*</span></label>
+    <select name="campus_id" required>
+     <option value="">Select campus</option>
+     {% for campus in campuses %}
+      <option value="{{ campus.pk }}">{{ campus.name }}</option>
+     {% endfor %}
+    </select>
+   </div>
+
+   <h3 class="section-title">04. Academic Information</h3>
+   <div class="admission-grid">
+    <div class="admission-field">
+     <label>Programme <span class="required">*</span></label>
+     <input type="text" name="programme" maxlength="150" placeholder="Enter programme of study" required>
+    </div>
+    <div class="admission-field">
+     <label>Year of Study <span class="required">*</span></label>
+     <select name="year_of_study" required>
+      <option value="1">Year 1</option>
+      <option value="2">Year 2</option>
+      <option value="3">Year 3</option>
+      <option value="4">Year 4</option>
+      <option value="5">Year 5</option>
+     </select>
+    </div>
+   </div>
+
+   <div class="admission-note">
+    Please confirm that the information supplied is correct. Your application will be reviewed by the Admissions Office.
+   </div>
+
+   <button class="admission-submit" type="submit">Submit Admission Application</button>
+  </form>
+ </div>
 </div>
 {% endblock %}

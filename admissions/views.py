@@ -1,3 +1,4 @@
+import secrets
 from datetime import date
 
 import logging
@@ -29,7 +30,7 @@ User = get_user_model()
 logger = logging.getLogger(__name__)
 
 
-def send_application_notification(application, event, admission_number=None):
+def send_application_notification(application, event, admission_number=None, temporary_password=None, login_url=None):
     subjects = {
         "submitted": "Application Received - Fastline Institute",
         "approved": "Application Approved - Fastline Institute",
@@ -42,6 +43,8 @@ def send_application_notification(application, event, admission_number=None):
     context = {
         "application": application,
         "admission_number": admission_number,
+        "temporary_password": temporary_password,
+        "login_url": login_url,
     }
 
     try:
@@ -97,6 +100,10 @@ def application_form(request):
     campuses = Campus.objects.filter(is_active=True)
 
     if request.method == "POST":
+        photo = request.FILES.get("photo")
+        if not photo:
+            messages.error(request, "Please upload a recent passport-size photograph.")
+            return render(request, "admissions/apply.html", {"campuses": campuses})
         campus = campuses.filter(
             pk=request.POST.get("campus_id")
         ).first()
@@ -144,6 +151,7 @@ def application_form(request):
                     year_of_study=year,
                     date_of_birth=dob,
                     address=address,
+                    photo=photo,
                 )
 
                 transaction.on_commit(
@@ -449,7 +457,6 @@ def approve_application(request, pk):
         return redirect("dashboard:administrator")
 
     applications = accessible_applications(request)
-
     if applications is None:
         messages.error(request, "Your account has no assigned campus.")
         return redirect("dashboard:administrator")
@@ -461,20 +468,24 @@ def approve_application(request, pk):
             )
 
             if application.status != Application.Status.PENDING:
-                messages.warning(request, "This application has already been processed.")
+                messages.warning(
+                    request, "This application has already been processed."
+                )
                 return redirect("admissions:detail", pk=pk)
 
             admission_number = generate_admission_number()
+            temporary_password = secrets.token_urlsafe(9)
 
             user = User.objects.create_user(
                 username=admission_number,
                 first_name=application.first_name,
                 last_name=application.last_name,
                 email=application.email,
-                password=None,
+                password=temporary_password,
                 role="STUDENT",
                 campus=application.campus,
                 phone_number=application.phone_number,
+                must_change_password=True,
             )
 
             student = Student.objects.create(
@@ -490,20 +501,28 @@ def approve_application(request, pk):
             )
 
             application.student = student
+
+            if application.photo:
+
+                student.photo = application.photo
+
+                student.save(update_fields=["photo"])
+
             application.status = Application.Status.APPROVED
             application.reviewed_by = request.user
             application.reviewed_at = timezone.now()
             application.rejection_reason = ""
             application.save()
+
             transaction.on_commit(
-                lambda app=application, number=admission_number: send_application_notification(
-                    app, 'approved', number
-                )
+                lambda app=application, number=admission_number, password=temporary_password:
+                send_application_notification(app, "approved", number, password, request.build_absolute_uri("/accounts/login/"))
             )
 
         messages.success(
             request,
-            f"Application approved. Admission number: {admission_number}"
+            f"Application approved. Admission number: {admission_number}. "
+            "Student login credentials will be sent by email."
         )
 
     except IntegrityError:

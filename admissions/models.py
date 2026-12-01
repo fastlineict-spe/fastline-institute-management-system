@@ -30,6 +30,7 @@ class Application(models.Model):
     year_of_study = models.PositiveIntegerField(default=1)
     address = models.TextField(blank=True)
 
+    photo = models.ImageField(upload_to="admission_photos/", blank=True, null=True)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
